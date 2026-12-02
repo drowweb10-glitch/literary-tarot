@@ -3,7 +3,6 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // Получение карт из базы данных
     if (url.pathname === "/api/cards" && request.method === "GET") {
       try {
         const { results } = await env.DB
@@ -32,7 +31,6 @@ export default {
       }
     }
 
-    // Все остальные запросы передаём статическим файлам
     return env.ASSETS.fetch(request);
   }
 };
