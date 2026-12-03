@@ -2,202 +2,113 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#11100f">
-  <title>Литературное Таро</title>
-
-  <style>
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: radial-gradient(ellipse at 50% 20%, #30251d, #171411 48%, #0d0c0b);
-      color: #e8dfce;
-      font-family: Georgia, serif;
-      padding: 35px 18px;
-    }
-
-    main {
-      width: 100%;
-      max-width: 760px;
-      margin: auto;
-      text-align: center;
-    }
-
-    h1 {
-      color: #d0ae70;
-      font-size: clamp(30px, 7vw, 44px);
-      font-weight: normal;
-      letter-spacing: 3px;
-    }
-
-    .subtitle {
-      color: #b3a38c;
-      line-height: 1.7;
-    }
-
-    .ornament {
-      color: #a0804e;
-      font-size: 27px;
-      margin: 30px 0;
-    }
-
-    #status {
-      color: #d0ae70;
-      margin: 25px 0;
-      min-height: 24px;
-    }
-
-    .deck {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
-      max-width: 570px;
-      margin: 35px auto;
-    }
-
-    .card-back {
-      aspect-ratio: 2/3;
-      border: 1px solid #a0804e;
-      border-radius: 5px;
-      background: #211811 url("/images/рубашка.jpg") center/cover no-repeat;
-      cursor: pointer;
-      transition: transform .2s;
-    }
-
-    .card-back:hover {
-      transform: translateY(-8px);
-    }
-
-    .card-back:disabled {
-      opacity: .5;
-      cursor: default;
-    }
-
-    #result {
-      display: none;
-      margin: 35px auto;
-      max-width: 540px;
-      padding: 22px;
-      border: 1px solid #8d7047;
-      background: rgba(27,24,20,.92);
-    }
-
-    #result img {
-      display: block;
-      width: 100%;
-      max-height: 490px;
-      object-fit: contain;
-      margin: 0 auto 24px;
-    }
-
-    #result h2 {
-      color: #d8b878;
-      font-weight: normal;
-    }
-
-    #result .title {
-      color: #b99a67;
-      font-style: italic;
-    }
-
-    #result .prediction {
-      font-size: 17px;
-      line-height: 1.8;
-      text-align: left;
-    }
-
-    .copy-button {
-      margin-top: 25px;
-      padding: 13px 25px;
-      background: #8d7047;
-      color: white;
-      border: 0;
-      cursor: pointer;
-      font-family: Georgia, serif;
-    }
-
-    @media (max-width: 420px) {
-      .deck { gap: 8px; }
-      #result { padding: 14px; }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#11100f">
+<title>Литературное Таро</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;min-height:100vh;padding:35px 18px;
+background:radial-gradient(ellipse at 50% 20%,#30251d,#171411 48%,#0d0c0b);
+color:#e8dfce;font-family:Georgia,serif
+}
+main{max-width:760px;margin:auto;text-align:center}
+h1{color:#d0ae70;font-size:clamp(30px,7vw,44px);font-weight:normal;letter-spacing:3px}
+.subtitle{color:#b3a38c;line-height:1.7}
+.ornament{color:#a0804e;font-size:27px;margin:30px 0}
+#status{color:#d0ae70;margin:25px 0;min-height:24px}
+.deck{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:570px;margin:35px auto}
+.card-back{
+aspect-ratio:2/3;border:1px solid #a0804e;border-radius:5px;
+background:#211811 url("/images/рубашка.jpg") center/cover no-repeat;
+cursor:pointer;transition:transform .2s
+}
+.card-back:hover{transform:translateY(-8px)}
+.card-back:disabled{opacity:.5;cursor:default}
+#result{display:none;margin:35px auto;max-width:540px;padding:22px;border:1px solid #8d7047;background:rgba(27,24,20,.92)}
+#result img{display:block;width:100%;max-height:490px;object-fit:contain;margin:0 auto 24px}
+#result h2{color:#d8b878;font-weight:normal}
+#result .title{color:#b99a67;font-style:italic}
+#result .prediction{font-size:17px;line-height:1.8;text-align:left}
+.copy-button{margin-top:25px;padding:13px 25px;background:#8d7047;color:white;border:0;cursor:pointer;font-family:Georgia,serif}
+@media(max-width:420px){.deck{gap:8px}#result{padding:14px}}
+</style>
 </head>
-
 <body>
 <main>
-  <h1>Литературное Таро</h1>
+<h1>Литературное Таро</h1>
+<p class="subtitle">Астрологи объявили литературный прогноз на неделю.</p>
+<div class="ornament">✦ ❖ ✦</div>
+<p id="status">Проверяем связь с литературными звёздами...</p>
 
-  <p class="subtitle">
-    Астрологи объявили литературный прогноз на неделю.
-  </p>
+<section class="deck" id="deck" hidden>
+<button class="card-back" type="button" aria-label="Первая карта"></button>
+<button class="card-back" type="button" aria-label="Вторая карта"></button>
+<button class="card-back" type="button" aria-label="Третья карта"></button>
+</section>
 
-  <div class="ornament">✦ ❖ ✦</div>
-
-  <p id="status">Проверяем связь с литературными звёздами...</p>
-
-  <section class="deck" id="deck" hidden>
-    <button class="card-back" type="button" aria-label="Первая карта"></button>
-    <button class="card-back" type="button" aria-label="Вторая карта"></button>
-    <button class="card-back" type="button" aria-label="Третья карта"></button>
-  </section>
-
-  <section id="result">
-    <img id="card-image" alt="">
-    <h2 id="name"></h2>
-    <p class="title" id="title"></p>
-    <p class="prediction" id="prediction"></p>
-    <button class="copy-button" id="copy-button" type="button">
-      Скопировать предсказание
-    </button>
-  </section>
+<section id="result">
+<img id="card-image" alt="">
+<h2 id="name"></h2>
+<p class="title" id="title"></p>
+<p class="prediction" id="prediction"></p>
+<button class="copy-button" id="copy-button" type="button">Скопировать предсказание</button>
+</section>
 </main>
 
 <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
-
 <script>
+const API = "";
 const status = document.getElementById("status");
 const deck = document.getElementById("deck");
-const buttons = document.querySelectorAll(".card-back");
+const buttons = [...document.querySelectorAll(".card-back")];
 const result = document.getElementById("result");
 
 let vkUserId = null;
 let selectedCard = null;
 let busy = false;
 
+async function apiRequest(path, body) {
+  const response = await fetch(API + path, {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    cache: "no-store",
+    body: JSON.stringify(body)
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.error || "Ошибка сервера: " + response.status);
+  }
+
+  return data;
+}
+
 async function startApp() {
   try {
     status.textContent = "Подключаемся к ВКонтакте...";
+
+    if (!window.vkBridge) {
+      throw new Error("VK Bridge не загрузился");
+    }
 
     await vkBridge.send("VKWebAppInit");
 
     const user = await vkBridge.send("VKWebAppGetUserInfo");
 
     if (!user || !user.id) {
-      throw new Error("Не удалось получить ID пользователя");
+      throw new Error("ВКонтакте не передал ID пользователя");
     }
 
     vkUserId = String(user.id);
 
     status.textContent = "Обращаемся к литературным звёздам...";
 
-    const response = await fetch("/api/reading/start", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        vk_user_id: vkUserId
-      })
+    const data = await apiRequest("/api/reading/start", {
+      vk_user_id: vkUserId
     });
-
-    if (!response.ok) {
-      throw new Error("Сервер не смог подготовить расклад");
-    }
-
-    const data = await response.json();
 
     if (data.picked_card) {
       showCard(data.picked_card);
@@ -213,8 +124,7 @@ async function startApp() {
 
   } catch (error) {
     console.error("Ошибка запуска:", error);
-    status.textContent =
-      "Не удалось связаться с ВКонтакте или сервером. Попробуйте открыть приложение ещё раз.";
+    status.textContent = error.message || "Не удалось запустить приложение.";
   }
 }
 
@@ -223,26 +133,13 @@ async function pickCard(index) {
 
   busy = true;
   buttons.forEach(button => button.disabled = true);
-
   status.textContent = "Литературные звёзды делают свой выбор...";
 
   try {
-    const response = await fetch("/api/reading/pick", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        vk_user_id: vkUserId,
-        index: index
-      })
+    const data = await apiRequest("/api/reading/pick", {
+      vk_user_id: vkUserId,
+      index
     });
-
-    if (!response.ok) {
-      throw new Error("Не удалось сохранить выбор");
-    }
-
-    const data = await response.json();
 
     if (!data.picked_card) {
       throw new Error("Сервер не вернул выбранную карту");
@@ -252,9 +149,7 @@ async function pickCard(index) {
 
   } catch (error) {
     console.error("Ошибка выбора:", error);
-    status.textContent =
-      "Не удалось открыть карту. Попробуйте ещё раз.";
-
+    status.textContent = error.message || "Не удалось открыть карту.";
     buttons.forEach(button => button.disabled = false);
     busy = false;
   }
@@ -264,61 +159,51 @@ function showCard(card) {
   selectedCard = card;
   deck.hidden = true;
 
-  status.textContent =
-    "Литературные звёзды сделали свой выбор!";
+  status.textContent = "Литературные звёзды сделали свой выбор!";
 
   document.getElementById("name").textContent = card.name;
-  document.getElementById("title").textContent =
-    "«" + card.title + "»";
-
-  document.getElementById("prediction").textContent =
-    card.prediction;
+  document.getElementById("title").textContent = "«" + card.title + "»";
+  document.getElementById("prediction").textContent = card.prediction;
 
   const image = document.getElementById("card-image");
-
   image.style.display = "block";
   image.src = "/images/" + encodeURIComponent(card.image);
   image.alt = card.name;
 
   image.onerror = () => {
     image.style.display = "none";
-    console.error("Ошибка загрузки изображения:", card.image);
+    console.error("Не удалось загрузить картинку:", card.image);
   };
 
   result.style.display = "block";
 }
 
-buttons.forEach((button, index) => {
+buttons.forEach((button,index) => {
   button.addEventListener("click", () => pickCard(index));
 });
 
-document.getElementById("copy-button")
-  .addEventListener("click", async () => {
-    if (!selectedCard) return;
+document.getElementById("copy-button").addEventListener("click", async () => {
+  if (!selectedCard) return;
 
-    const text =
-      "Литературное Таро\n" +
-      selectedCard.name +
-      " — «" + selectedCard.title + "»\n\n" +
-      selectedCard.prediction;
+  const text =
+    "Литературное Таро\n" +
+    selectedCard.name + " — «" + selectedCard.title + "»\n\n" +
+    selectedCard.prediction;
 
-    try {
-      await navigator.clipboard.writeText(text);
-      document.getElementById("copy-button").textContent =
-        "Скопировано!";
-    } catch (error) {
-      const field = document.createElement("textarea");
-      field.value = text;
-      document.body.appendChild(field);
-      field.select();
-
-      const copied = document.execCommand("copy");
-      field.remove();
-
-      document.getElementById("copy-button").textContent =
-        copied ? "Скопировано!" : "Не удалось скопировать";
-    }
-  });
+  try {
+    await navigator.clipboard.writeText(text);
+    document.getElementById("copy-button").textContent = "Скопировано!";
+  } catch (error) {
+    const field = document.createElement("textarea");
+    field.value = text;
+    document.body.appendChild(field);
+    field.select();
+    const copied = document.execCommand("copy");
+    field.remove();
+    document.getElementById("copy-button").textContent =
+      copied ? "Скопировано!" : "Не удалось скопировать";
+  }
+});
 
 startApp();
 </script>
