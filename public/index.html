@@ -8,12 +8,19 @@
   <title>Литературное Таро</title>
 
   <style>
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
 
     body {
       margin: 0;
       min-height: 100vh;
-      background: radial-gradient(ellipse at 50% 20%, #30251d, #171411 48%, #0d0c0b);
+      background: radial-gradient(
+        ellipse at 50% 20%,
+        #30251d,
+        #171411 48%,
+        #0d0c0b
+      );
       color: #e8dfce;
       font-family: Georgia, serif;
       padding: 35px 18px;
@@ -48,11 +55,7 @@
       color: #d0ae70;
       margin: 25px 0;
       min-height: 24px;
-    }
-
-    #login {
-      margin: 25px auto;
-      min-height: 44px;
+      line-height: 1.6;
     }
 
     .deck {
@@ -64,14 +67,16 @@
     }
 
     .card-back {
-      aspect-ratio: 2/3;
+      aspect-ratio: 2 / 3;
       border: 1px solid #a0804e;
       border-radius: 5px;
-      background: #211811 url("/images/рубашка.jpg") center/cover no-repeat;
+      background: #211811 url("/images/рубашка.jpg")
+        center / cover no-repeat;
       cursor: pointer;
+      transition: transform .25s, opacity .25s;
     }
 
-    .card-back:hover {
+    .card-back:hover:not(:disabled) {
       transform: translateY(-8px);
     }
 
@@ -86,7 +91,7 @@
       max-width: 540px;
       padding: 22px;
       border: 1px solid #8d7047;
-      background: rgba(27,24,20,.92);
+      background: rgba(27, 24, 20, .92);
     }
 
     #result img {
@@ -111,6 +116,7 @@
       font-size: 17px;
       line-height: 1.8;
       text-align: left;
+      white-space: pre-line;
     }
 
     .copy-button {
@@ -123,9 +129,22 @@
       font-family: Georgia, serif;
     }
 
+    .copy-button:disabled {
+      opacity: .6;
+    }
+
     @media (max-width: 420px) {
-      .deck { gap: 8px; }
-      #result { padding: 14px; }
+      body {
+        padding: 25px 12px;
+      }
+
+      .deck {
+        gap: 8px;
+      }
+
+      #result {
+        padding: 14px;
+      }
     }
   </style>
 </head>
@@ -140,14 +159,31 @@
 
   <div class="ornament">✦ ❖ ✦</div>
 
-  <p id="status">Проверяем связь с литературными звёздами...</p>
-
-  <div id="login"></div>
+  <p id="status">
+    Проверяем связь с литературными звёздами...
+  </p>
 
   <section class="deck" id="deck" hidden>
-    <button class="card-back" type="button" aria-label="Первая карта"></button>
-    <button class="card-back" type="button" aria-label="Вторая карта"></button>
-    <button class="card-back" type="button" aria-label="Третья карта"></button>
+    <button
+      class="card-back"
+      type="button"
+      data-index="0"
+      aria-label="Первая карта">
+    </button>
+
+    <button
+      class="card-back"
+      type="button"
+      data-index="1"
+      aria-label="Вторая карта">
+    </button>
+
+    <button
+      class="card-back"
+      type="button"
+      data-index="2"
+      aria-label="Третья карта">
+    </button>
   </section>
 
   <section id="result">
@@ -155,118 +191,87 @@
     <h2 id="name"></h2>
     <p class="title" id="title"></p>
     <p class="prediction" id="prediction"></p>
+
     <button class="copy-button" id="copy-button" type="button">
       Скопировать предсказание
     </button>
   </section>
 </main>
 
-<script src="https://unpkg.com/@vkid/sdk@<3.0.0/dist-sdk/umd/index.js"></script>
-
 <script>
 const status = document.getElementById("status");
-const login = document.getElementById("login");
 const deck = document.getElementById("deck");
+const result = document.getElementById("result");
+
 const buttons = document.querySelectorAll(".card-back");
 
-let selectedCard = null;
-let cards = [];
+const copyButton = document.getElementById("copy-button");
 
-function vkError(error) {
-  console.error("VK ID error:", error);
-  status.textContent = "Не удалось выполнить вход через ВКонтакте.";
+let vkUserId = null;
+let cards = [];
+let selectedCard = null;
+let isPicking = false;
+
+// Получаем ID пользователя из параметров запуска VK.
+function getVkUserId() {
+  const params = new URLSearchParams(window.location.search);
+
+  return params.get("vk_user_id");
 }
 
-function vkSuccess(data) {
-  console.log("VK ID token response:", data);
+// Запрос к серверу.
+async function apiRequest(path, data) {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(data)
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      result.error || "Ошибка обращения к серверу"
+    );
+  }
+
+  return result;
+}
+
+// Показываем три карты.
+function showDeck() {
+  result.style.display = "none";
+  deck.hidden = false;
+
+  buttons.forEach(button => {
+    button.disabled = false;
+  });
 
   status.textContent =
-    "Ответ VK ID получен. Серверная проверка ещё не подключена.";
-
-  login.style.display = "none";
+    "Выберите одну из трёх карт. Литературные звёзды уже сделали расклад.";
 }
 
-function initVK() {
-  try {
-    if (!window.VKIDSDK) {
-      throw new Error("VK ID SDK не загружен");
-    }
-
-    if (!window.crypto || !crypto.getRandomValues) {
-      throw new Error("Недоступен генератор случайных чисел");
-    }
-
-    const VKID = window.VKIDSDK;
-
-    const codeVerifier = Array.from(
-      crypto.getRandomValues(new Uint8Array(32)),
-      byte => byte.toString(16).padStart(2, "0")
-    ).join("");
-
-    const state = crypto.randomUUID();
-
-    VKID.Config.init({
-      app: 54910638,
-      redirectUrl: "https://literary-tarot.drowweb10.workers.dev/auth/callback",
-      state: state,
-      codeVerifier: codeVerifier,
-      responseMode: VKID.ConfigResponseMode.Callback,
-      source: VKID.ConfigSource.LOWCODE,
-      scope: ""
-    });
-
-    const oneTap = new VKID.OneTap();
-
-    oneTap.render({
-      container: login,
-      showAlternativeLogin: true
-    })
-    .on(VKID.WidgetEvents.ERROR, vkError)
-    .on(VKID.OneTapInternalEvents.LOGIN_SUCCESS, payload => {
-      VKID.Auth.exchangeCode(
-        payload.code,
-        payload.device_id,
-        codeVerifier
-      )
-      .then(vkSuccess)
-      .catch(vkError);
-    });
-
-  } catch (error) {
-    console.error("VK ID initialization error:", error);
-    status.textContent =
-      "Не удалось запустить авторизацию VK ID.";
-  }
-}
-
-async function loadCards() {
-  try {
-    const response = await fetch("/api/cards");
-
-    if (!response.ok) {
-      throw new Error("Ошибка загрузки колоды");
-    }
-
-    cards = await response.json();
-
-    if (!Array.isArray(cards) || cards.length === 0) {
-      throw new Error("В колоде нет активных карт");
-    }
-
-  } catch (error) {
-    console.error(error);
-    status.textContent = "Не удалось загрузить колоду.";
-  }
-}
-
+// Показываем выбранную карту.
 function showCard(card) {
+  if (!card) {
+    status.textContent =
+      "Не удалось получить предсказание.";
+    return;
+  }
+
   selectedCard = card;
+
   deck.hidden = true;
+  result.style.display = "block";
 
   status.textContent =
     "Литературные звёзды сделали свой выбор!";
 
-  document.getElementById("name").textContent = card.name;
+  document.getElementById("name").textContent =
+    card.name;
+
   document.getElementById("title").textContent =
     "«" + card.title + "»";
 
@@ -281,52 +286,146 @@ function showCard(card) {
 
   image.onerror = () => {
     image.style.display = "none";
-    console.error("Ошибка загрузки изображения:", card.image);
+    console.error(
+      "Ошибка загрузки изображения:",
+      card.image
+    );
   };
 
-  document.getElementById("result").style.display = "block";
+  copyButton.disabled = false;
+  copyButton.textContent = "Скопировать предсказание";
 }
 
+// Загружаем сохранённый расклад или создаём новый.
+async function startReading() {
+  try {
+    const reading = await apiRequest(
+      "/api/reading/start",
+      {
+        vk_user_id: vkUserId
+      }
+    );
+
+    cards = reading.cards;
+
+    if (!Array.isArray(cards) || cards.length !== 3) {
+      throw new Error("Некорректный расклад");
+    }
+
+    // Если пользователь уже выбирал карту на этой неделе,
+    // сразу показываем прежний результат.
+    if (
+      reading.picked_index !== null &&
+      reading.picked_card
+    ) {
+      showCard(reading.picked_card);
+      return;
+    }
+
+    // Если выбора ещё не было — предлагаем выбрать.
+    showDeck();
+
+  } catch (error) {
+    console.error("Ошибка загрузки расклада:", error);
+
+    status.textContent =
+      "Не удалось получить расклад. Попробуйте обновить приложение.";
+  }
+}
+
+// Пользователь выбирает одну из трёх карт.
+async function pickCard(index) {
+  if (isPicking || selectedCard) {
+    return;
+  }
+
+  if (!Number.isInteger(index) || index < 0 || index > 2) {
+    return;
+  }
+
+  isPicking = true;
+
+  buttons.forEach(button => {
+    button.disabled = true;
+  });
+
+  status.textContent =
+    "Литературные звёзды обдумывают ваш выбор...";
+
+  try {
+    const reading = await apiRequest(
+      "/api/reading/pick",
+      {
+        vk_user_id: vkUserId,
+        index: index
+      }
+    );
+
+    showCard(reading.picked_card);
+
+  } catch (error) {
+    console.error("Ошибка выбора карты:", error);
+
+    status.textContent =
+      "Не удалось сохранить выбор. Попробуйте ещё раз.";
+
+    buttons.forEach(button => {
+      button.disabled = false;
+    });
+
+  } finally {
+    isPicking = false;
+  }
+}
+
+// Обработчики трёх карт.
 buttons.forEach(button => {
   button.addEventListener("click", () => {
-    if (selectedCard || !cards.length) return;
-
-    buttons.forEach(item => item.disabled = true);
-
-    const card = cards[
-      Math.floor(Math.random() * cards.length)
-    ];
-
-    showCard(card);
+    const index = Number(button.dataset.index);
+    pickCard(index);
   });
 });
 
-document.getElementById("copy-button")
-  .addEventListener("click", async () => {
-    if (!selectedCard) return;
+// Копирование результата.
+copyButton.addEventListener("click", async () => {
+  if (!selectedCard) {
+    return;
+  }
 
-    const text =
-      "Литературное Таро\n" +
-      selectedCard.name +
-      " — «" + selectedCard.title + "»\n\n" +
-      selectedCard.prediction;
+  const text =
+    "Литературное Таро\n" +
+    selectedCard.name +
+    " — «" + selectedCard.title + "»\n\n" +
+    selectedCard.prediction;
 
-    try {
-      await navigator.clipboard.writeText(text);
+  try {
+    await navigator.clipboard.writeText(text);
 
-      document.getElementById("copy-button").textContent =
-        "Скопировано!";
+    copyButton.textContent = "Скопировано!";
 
-    } catch (error) {
-      console.error(error);
+  } catch (error) {
+    console.error("Ошибка копирования:", error);
 
-      document.getElementById("copy-button").textContent =
-        "Не удалось скопировать";
-    }
-  });
+    copyButton.textContent =
+      "Не удалось скопировать";
+  }
+});
 
-loadCards();
-initVK();
+// Запуск приложения.
+async function init() {
+  vkUserId = getVkUserId();
+
+  if (!vkUserId) {
+    status.textContent =
+      "Чтобы получить литературный прогноз, откройте приложение через ВКонтакте.";
+
+    return;
+  }
+
+  await startReading();
+}
+
+init();
 </script>
 </body>
 </html>
