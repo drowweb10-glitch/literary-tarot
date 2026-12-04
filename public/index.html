@@ -174,7 +174,7 @@ function showCard(card, isRepeat = false) {
   document.getElementById("prediction").textContent = card.prediction;
 
   const image = document.getElementById("card-image");
-  const imageUrl = "/images/" + encodeURIComponent(card.image);
+  const imageUrl = "https://literary-tarot.drowweb10.workers.dev/images/" + encodeURIComponent(card.image);
 
   image.onload = () => {
     image.style.display = "block";
