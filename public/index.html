@@ -160,6 +160,7 @@ async function pickCard(index) {
   }
 }
 
+
 function showCard(card) {
   selectedCard = card;
   deck.hidden = true;
@@ -171,14 +172,22 @@ function showCard(card) {
   document.getElementById("prediction").textContent = card.prediction;
 
   const image = document.getElementById("card-image");
-  image.style.display = "block";
-  image.src = "/images/" + encodeURIComponent(card.image);
-  image.alt = card.name;
+  const imageUrl = "/images/" + encodeURIComponent(card.image);
+
+  image.onload = () => {
+    image.style.display = "block";
+    console.log("Картинка загружена:", imageUrl);
+  };
 
   image.onerror = () => {
     image.style.display = "none";
-    console.error("Не удалось загрузить картинку:", card.image);
+    console.error("Ошибка загрузки:", imageUrl);
+    status.textContent = "Не удалось загрузить иллюстрацию карты.";
   };
+
+  image.style.display = "none";
+  image.alt = card.name;
+  image.src = imageUrl;
 
   result.style.display = "block";
 }
