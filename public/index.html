@@ -211,26 +211,121 @@ buttons.forEach((button,index) => {
   button.addEventListener("click", () => pickCard(index));
 });
 
-document.getElementById("copy-button").addEventListener("click", async () => {
+document.getElementById("share-button").addEventListener("click", async () => {
   if (!selectedCard) return;
 
-  const text =
-    "Литературное Таро\n" +
-    selectedCard.name + " — «" + selectedCard.title + "»\n\n" +
-    selectedCard.prediction;
+  const button = document.getElementById("share-button");
+  const image = document.getElementById("card-image");
+
+  if (!image.complete || !image.naturalWidth) {
+    button.textContent = "Картинка ещё загружается";
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Готовим прогноз...";
 
   try {
-    await navigator.clipboard.writeText(text);
-    document.getElementById("copy-button").textContent = "Скопировано!";
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+
+    const width = 1080;
+    const height = 1350;
+
+    canvas.width = width;
+    canvas.height = height;
+
+    ctx.fillStyle = "#171411";
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.fillStyle = "#d0ae70";
+    ctx.textAlign = "center";
+    ctx.font = "42px Georgia";
+    ctx.fillText("ЛИТЕРАТУРНОЕ ТАРО", width / 2, 75);
+
+    const maxImageHeight = 820;
+    const scale = Math.min(
+      900 / image.naturalWidth,
+      maxImageHeight / image.naturalHeight
+    );
+
+    const imageWidth = image.naturalWidth * scale;
+    const imageHeight = image.naturalHeight * scale;
+
+    ctx.drawImage(
+      image,
+      (width - imageWidth) / 2,
+      110,
+      imageWidth,
+      imageHeight
+    );
+
+    ctx.fillStyle = "#d8b878";
+    ctx.font = "bold 46px Georgia";
+    ctx.fillText(selectedCard.name, width / 2, 1010);
+
+    ctx.fillStyle = "#b99a67";
+    ctx.font = "italic 34px Georgia";
+    ctx.fillText("«" + selectedCard.title + "»", width / 2, 1065);
+
+    ctx.fillStyle = "#e8dfce";
+    ctx.font = "27px Georgia";
+
+    const words = selectedCard.prediction.split(" ");
+    let line = "";
+    let y = 1125;
+
+    for (const word of words) {
+      const test = line + word + " ";
+
+      if (ctx.measureText(test).width > 940 && line) {
+        ctx.fillText(line, width / 2, y);
+        line = word + " ";
+        y += 38;
+      } else {
+        line = test;
+      }
+    }
+
+    if (line && y < 1300) {
+      ctx.fillText(line, width / 2, y);
+    }
+
+    ctx.fillStyle = "#d0ae70";
+    ctx.font = "23px Georgia";
+    ctx.fillText("Гадай вместе с КРЧ", width / 2, 1320);
+
+    const blob = await new Promise(resolve =>
+      canvas.toBlob(resolve, "image/png")
+    );
+
+    const file = new File(
+      [blob],
+      "literary-tarot.png",
+      { type: "image/png" }
+    );
+
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({
+        files: [file],
+        title: "Литературное Таро",
+        text: "Мой литературный прогноз!"
+      });
+    } else {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "literary-tarot.png";
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+
   } catch (error) {
-    const field = document.createElement("textarea");
-    field.value = text;
-    document.body.appendChild(field);
-    field.select();
-    const copied = document.execCommand("copy");
-    field.remove();
-    document.getElementById("copy-button").textContent =
-      copied ? "Скопировано!" : "Не удалось скопировать";
+    console.error("Ошибка создания карточки:", error);
+    button.textContent = "Не удалось поделиться";
+  } finally {
+    button.disabled = false;
+    button.textContent = "Поделиться прогнозом";
   }
 });
 
