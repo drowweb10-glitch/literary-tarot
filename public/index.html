@@ -36,7 +36,20 @@ cursor:pointer;transition:transform .2s
 #result h2{color:#d8b878;font-weight:normal}
 #result .title{color:#b99a67;font-style:italic}
 #result .prediction{font-size:17px;line-height:1.8;text-align:left}
-.copy-button{margin-top:25px;padding:13px 25px;background:#8d7047;color:white;border:0;cursor:pointer;font-family:Georgia,serif}
+.share-button{
+margin-top:25px;
+padding:13px 25px;
+background:#8d7047;
+color:white;
+border:0;
+cursor:pointer;
+font-family:Georgia,serif;
+font-size:16px
+}
+.share-button:disabled{
+opacity:.6;
+cursor:wait
+}
 @media(max-width:420px){.deck{gap:8px}#result{padding:14px}}
 </style>
 </head>
@@ -58,7 +71,7 @@ cursor:pointer;transition:transform .2s
 <h2 id="name"></h2>
 <p class="title" id="title"></p>
 <p class="prediction" id="prediction"></p>
-<button class="copy-button" id="copy-button" type="button">Скопировать предсказание</button>
+<button class="share-button" id="share-button" type="button">Поделиться прогнозом</button>
 </section>
 </main>
 
