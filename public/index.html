@@ -320,9 +320,9 @@ document.getElementById("share-button").addEventListener("click", async () => {
       URL.revokeObjectURL(url);
     }
 
-  } catch (error) {
+  } } catch (error) {
     console.error("Ошибка создания карточки:", error);
-    button.textContent = "Не удалось поделиться";
+    alert("Ошибка: " + error.message);
   } finally {
     button.disabled = false;
     button.textContent = "Поделиться прогнозом";
