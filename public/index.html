@@ -320,7 +320,7 @@ document.getElementById("share-button").addEventListener("click", async () => {
       URL.revokeObjectURL(url);
     }
 
-  } } catch (error) {
+  } catch (error) {
     console.error("Ошибка создания карточки:", error);
     alert("Ошибка: " + error.message);
   } finally {
