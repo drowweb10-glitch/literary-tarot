@@ -126,50 +126,67 @@ async function vkApi(method, params = {}) {
   return data.response;
 }
 
+
 async function uploadPhotoToVK(blob) {
-  console.log("1. Запрашиваем адрес загрузки через VK Bridge");
+  let stage = "Начало загрузки";
 
-  const uploadServer = await vkApi("photos.getWallUploadServer");
+  try {
+    console.log("PNG:", blob.size, blob.type);
 
-  if (!uploadServer.upload_url) {
-    throw new Error("VK не вернул адрес загрузки");
+    stage = "1. Получение адреса загрузки через VK Bridge";
+    console.log(stage);
+
+    const uploadServer = await vkApi("photos.getWallUploadServer");
+
+    if (!uploadServer.upload_url) {
+      throw new Error("VK не вернул upload_url");
+    }
+
+    console.log("Адрес загрузки получен");
+
+    stage = "2. Передача PNG на сервер VK";
+    console.log(stage);
+
+    const formData = new FormData();
+    formData.append("photo", blob, "literary-tarot.png");
+
+    const response = await fetch(uploadServer.upload_url, {
+      method: "POST",
+      body: formData
+    });
+
+    console.log("HTTP:", response.status);
+
+    const uploadData = await response.json();
+
+    if (!uploadData.photo || !uploadData.server || !uploadData.hash) {
+      throw new Error("VK не принял PNG");
+    }
+
+    stage = "3. Сохранение фотографии через VK Bridge";
+    console.log(stage);
+
+    const savedPhotos = await vkApi("photos.saveWallPhoto", {
+      photo: uploadData.photo,
+      server: uploadData.server,
+      hash: uploadData.hash
+    });
+
+    if (!savedPhotos || !savedPhotos.length) {
+      throw new Error("VK не сохранил фотографию");
+    }
+
+    console.log("Фотография сохранена:", savedPhotos[0]);
+
+    return savedPhotos[0];
+
+  } catch (error) {
+    console.error("СБОЙ НА ЭТАПЕ:", stage, error);
+
+    throw new Error(
+      stage + "\n" + (error.message || String(error))
+    );
   }
-
-  console.log("2. Адрес загрузки получен");
-
-  const formData = new FormData();
-  formData.append("photo", blob, "literary-tarot.png");
-
-  const response = await fetch(uploadServer.upload_url, {
-    method: "POST",
-    body: formData
-  });
-
-  if (!response.ok) {
-    throw new Error("Ошибка передачи PNG: " + response.status);
-  }
-
-  const uploadData = await response.json();
-
-  if (!uploadData.photo || !uploadData.server || !uploadData.hash) {
-    throw new Error("VK не принял PNG");
-  }
-
-  console.log("3. PNG передан VK");
-
-  const savedPhotos = await vkApi("photos.saveWallPhoto", {
-    photo: uploadData.photo,
-    server: uploadData.server,
-    hash: uploadData.hash
-  });
-
-  if (!savedPhotos || !savedPhotos.length) {
-    throw new Error("VK не сохранил фотографию");
-  }
-
-  console.log("4. Фотография сохранена:", savedPhotos[0]);
-
-  return savedPhotos[0];
 }
 
 async function startApp() {
