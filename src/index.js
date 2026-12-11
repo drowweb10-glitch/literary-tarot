@@ -132,11 +132,124 @@ async function readingData(env, reading) {
   };
 }
 
+async function uploadPhotoOnServer(request) {
+  const form = await request.formData();
+  const blob = form.get("photo");
+  const accessToken = form.get("access_token");
+
+  if (!blob || typeof blob.stream !== "function") {
+    return json({ error: "PNG-файл не получен" }, 400);
+  }
+
+  if (!accessToken || typeof accessToken !== "string") {
+    return json({ error: "Не передан токен VK" }, 400);
+  }
+
+  if (blob.size > 10 * 1024 * 1024) {
+    return json({ error: "Изображение больше 10 МБ" }, 400);
+  }
+
+  // Получаем адрес загрузки через VK API
+  const params = new URLSearchParams({
+    access_token: accessToken,
+    v: "5.199"
+  });
+
+  const serverResponse = await fetch(
+    "https://api.vk.com/method/photos.getWallUploadServer",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      body: params.toString()
+    }
+  );
+
+  const serverData = await serverResponse.json();
+
+  if (serverData.error) {
+    throw new Error(
+      "VK getWallUploadServer: " + serverData.error.error_msg
+    );
+  }
+
+  const uploadUrl = serverData.response?.upload_url;
+
+  if (!uploadUrl) {
+    throw new Error("VK не вернул адрес загрузки");
+  }
+
+  // Передаём PNG серверу VK
+  const uploadForm = new FormData();
+  uploadForm.append("photo", blob, "literary-tarot.png");
+
+  const uploadResponse = await fetch(uploadUrl, {
+    method: "POST",
+    body: uploadForm
+  });
+
+  if (!uploadResponse.ok) {
+    throw new Error("Ошибка передачи PNG серверу VK");
+  }
+
+  const uploadData = await uploadResponse.json();
+
+  if (!uploadData.photo || !uploadData.server || !uploadData.hash) {
+    throw new Error("VK не принял PNG");
+  }
+
+  // Сохраняем фотографию на стене пользователя
+  const saveParams = new URLSearchParams({
+    access_token: accessToken,
+    v: "5.199",
+    photo: uploadData.photo,
+    server: String(uploadData.server),
+    hash: uploadData.hash
+  });
+
+  const saveResponse = await fetch(
+    "https://api.vk.com/method/photos.saveWallPhoto",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      body: saveParams.toString()
+    }
+  );
+
+  const saveData = await saveResponse.json();
+
+  if (saveData.error) {
+    throw new Error(
+      "VK photos.saveWallPhoto: " + saveData.error.error_msg
+    );
+  }
+
+  const photo = saveData.response?.[0];
+
+  if (!photo || !photo.id || !photo.owner_id) {
+    throw new Error("VK не вернул сохранённую фотографию");
+  }
+
+  return json({ photo });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    try {
+try {
+      // Загрузка PNG в ВКонтакте
+      if (url.pathname === "/api/share/photo" && request.method === "POST") {
+        try {
+          return await uploadPhotoOnServer(request);
+        } catch (error) {
+          console.error("VK photo upload error:", error);
+          return json({ error: error.message }, 500);
+        }
+      }
       // Список всех активных карт
       if (url.pathname === "/api/cards" && request.method === "GET") {
         const { results } = await env.DB.prepare(`
