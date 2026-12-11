@@ -389,26 +389,21 @@ document.getElementById("share-button").addEventListener("click", async () => {
 
 console.log("PNG создан:", blob.size, "байт");
 
-    const file = new File(
-      [blob],
-      "literary-tarot.png",
-      { type: "image/png" }
-    );
+    
+const photo = await uploadPhotoToVK(blob);
 
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({
-        files: [file],
-        title: "Литературное Таро",
-        text: "Мой литературный прогноз!"
-      });
-    } else {
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "literary-tarot.png";
-      link.click();
-      URL.revokeObjectURL(url);
-    }
+console.log("Фотография сохранена в VK:", photo);
+
+const attachment = `photo${photo.owner_id}_${photo.id}`;
+
+const postText =
+  "Мой литературный прогноз! А какой персонаж выпал бы тебе?\n\n" +
+  "Гадай вместе с Клубом редакторского чтения: https://vk.ru/club_krch";
+
+await vkBridge.send("VKWebAppShowWallPostBox", {
+  message: postText,
+  attachments: attachment
+});
 
   } catch (error) {
     console.error("Ошибка создания карточки:", error);
