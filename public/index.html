@@ -84,6 +84,7 @@ const buttons = [...document.querySelectorAll(".card-back")];
 const result = document.getElementById("result");
 
 let vkUserId = null;
+let vkAccessToken = null;
 let selectedCard = null;
 let busy = false;
 
@@ -119,7 +120,13 @@ const auth = await vkBridge.send("VKWebAppGetAuthToken", {
   scope: "photos"
 });
 
-console.log("Разрешения VK:", auth.scope);
+if (!auth.access_token) {
+  throw new Error("ВКонтакте не выдал токен доступа");
+}
+
+vkAccessToken = auth.access_token;
+
+console.log("Разрешение на фотографии получено");
 
 const user = await vkBridge.send("VKWebAppGetUserInfo");
 
