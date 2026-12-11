@@ -380,9 +380,19 @@ document.getElementById("share-button").addEventListener("click", async () => {
   }, "image/png");
 });
 
-console.log("PNG создан:", blob.size, "байт");
+if (!blob || blob.size === 0) {
+  throw new Error("PNG не создан: пустой файл");
+}
 
-    
+console.log("PNG СОЗДАН:", blob.size, "байт");
+
+alert(
+  "PNG успешно создан!\n" +
+  "Размер: " + (blob.size / 1024).toFixed(1) + " КБ"
+);
+
+button.textContent = "Передаём фотографию в VK...";
+
 const photo = await uploadPhotoToVK(blob);
 
 console.log("Фотография сохранена в VK:", photo);
