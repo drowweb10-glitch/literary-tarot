@@ -128,42 +128,58 @@ async function vkApi(method, params = {}) {
 
 
 
+
 async function uploadPhotoToVK(blob) {
-  // 1. Получаем адрес загрузки непосредственно через VK Bridge
-  const uploadServer = await vkApi("photos.getWallUploadServer");
+  const endpoint =
+    "https://literary-tarot.drowweb10.workers.dev/api/share/photo";
 
-  if (!uploadServer.upload_url) {
-    throw new Error("VK не вернул адрес загрузки фотографии");
-  }
+  console.log("ЭТАП 1: обращение к Worker");
+  console.log("Размер PNG:", blob.size);
+  console.log("Тип файла:", blob.type);
+  console.log("Адрес:", endpoint);
 
-  // 2. Отправляем PNG напрямую на сервер VK
   const formData = new FormData();
   formData.append("photo", blob, "literary-tarot.png");
+  formData.append("access_token", vkAccessToken);
 
-  const uploadResponse = await fetch(uploadServer.upload_url, {
-    method: "POST",
-    body: formData
-  });
+  let response;
 
-  const uploadData = await uploadResponse.json();
-
-  if (!uploadData.photo || !uploadData.server || !uploadData.hash) {
-    throw new Error("VK не принял изображение");
+  try {
+    response = await fetch(endpoint, {
+      method: "POST",
+      body: formData,
+      cache: "no-store"
+    });
+  } catch (error) {
+    throw new Error(
+      "СЕТЕВОЙ СБОЙ при обращении к Worker: " + error.message
+    );
   }
 
-  // 3. Сохраняем фотографию через VK Bridge
-  const savedPhotos = await vkApi("photos.saveWallPhoto", {
-    photo: uploadData.photo,
-    server: uploadData.server,
-    hash: uploadData.hash
-  });
+  console.log("ЭТАП 2: ответ Worker", response.status);
 
-  if (!savedPhotos || !savedPhotos.length || !savedPhotos[0].id) {
-    throw new Error("VK не сохранил фотографию");
+  const responseText = await response.text();
+  console.log("Ответ сервера:", responseText);
+
+  let data;
+
+  try {
+    data = JSON.parse(responseText);
+  } catch {
+    throw new Error("Worker вернул не JSON: " + responseText);
   }
 
-  return savedPhotos[0];
+  if (!response.ok || !data.photo) {
+    throw new Error(
+      "Ошибка Worker: " + (data.error || response.status)
+    );
+  }
+
+  console.log("ЭТАП 3: фотография сохранена", data.photo);
+
+  return data.photo;
 }
+
 
 
 async function startApp() {
