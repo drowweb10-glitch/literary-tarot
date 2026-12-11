@@ -126,49 +126,26 @@ async function vkApi(method, params = {}) {
   return data.response;
 }
 
+
 async function uploadPhotoToVK(blob) {
-  let step = "Получение адреса загрузки VK";
+  const formData = new FormData();
 
-  try {
-    const uploadServer = await vkApi("photos.getWallUploadServer");
+  formData.append("photo", blob, "literary-tarot.png");
+  formData.append("access_token", vkAccessToken);
 
-    if (!uploadServer.upload_url) {
-      throw new Error("VK не вернул адрес загрузки фотографии");
-    }
+  const response = await fetch("/api/share/photo", {
+    method: "POST",
+    body: formData,
+    cache: "no-store"
+  });
 
-    step = "Отправка PNG на сервер VK";
+  const data = await response.json();
 
-    const formData = new FormData();
-    formData.append("photo", blob, "literary-tarot.png");
-
-    const uploadResponse = await fetch(uploadServer.upload_url, {
-      method: "POST",
-      body: formData
-    });
-
-    const uploadData = await uploadResponse.json();
-
-    if (!uploadData.photo || !uploadData.server || !uploadData.hash) {
-      throw new Error("VK не принял изображение");
-    }
-
-    step = "Сохранение фотографии в VK";
-
-    const savedPhotos = await vkApi("photos.saveWallPhoto", {
-      photo: uploadData.photo,
-      server: uploadData.server,
-      hash: uploadData.hash
-    });
-
-    if (!savedPhotos || !savedPhotos.length || !savedPhotos[0].id) {
-      throw new Error("VK не сохранил фотографию");
-    }
-
-    return savedPhotos[0];
-
-  } catch (error) {
-    throw new Error(step + ": " + error.message);
+  if (!response.ok || !data.photo) {
+    throw new Error(data.error || "Не удалось загрузить фотографию");
   }
+
+  return data.photo;
 }
 
 async function startApp() {
