@@ -137,42 +137,52 @@ async function vkApi(method, params = {}) {
   return data.response;
 }
   
+
 async function uploadPhotoToVK(blob) {
-  // 1. Получаем адрес сервера загрузки
-  const uploadServer = await vkApi("photos.getWallUploadServer");
+  let step = "Получение адреса загрузки VK";
 
-  if (!uploadServer.upload_url) {
-    throw new Error("VK не вернул адрес загрузки фотографии");
+  try {
+    const uploadServer = await vkApi("photos.getWallUploadServer");
+
+    if (!uploadServer.upload_url) {
+      throw new Error("VK не вернул адрес загрузки фотографии");
+    }
+
+    step = "Отправка PNG на сервер VK";
+
+    const formData = new FormData();
+    formData.append("photo", blob, "literary-tarot.png");
+
+    const uploadResponse = await fetch(uploadServer.upload_url, {
+      method: "POST",
+      body: formData
+    });
+
+    const uploadData = await uploadResponse.json();
+
+    if (!uploadData.photo || !uploadData.server || !uploadData.hash) {
+      throw new Error("VK не принял изображение");
+    }
+
+    step = "Сохранение фотографии в VK";
+
+    const savedPhotos = await vkApi("photos.saveWallPhoto", {
+      photo: uploadData.photo,
+      server: uploadData.server,
+      hash: uploadData.hash
+    });
+
+    if (!savedPhotos || !savedPhotos.length || !savedPhotos[0].id) {
+      throw new Error("VK не сохранил фотографию");
+    }
+
+    return savedPhotos[0];
+
+  } catch (error) {
+    throw new Error(step + ": " + error.message);
   }
-
-  // 2. Отправляем PNG на сервер VK
-  const formData = new FormData();
-  formData.append("photo", blob, "literary-tarot.png");
-
-  const uploadResponse = await fetch(uploadServer.upload_url, {
-    method: "POST",
-    body: formData
-  });
-
-  const uploadData = await uploadResponse.json();
-
-  if (!uploadData.photo || !uploadData.server || !uploadData.hash) {
-    throw new Error("VK не принял изображение");
-  }
-
-  // 3. Сохраняем фотографию в VK
-  const savedPhotos = await vkApi("photos.saveWallPhoto", {
-    photo: uploadData.photo,
-    server: uploadData.server,
-    hash: uploadData.hash
-  });
-
-  if (!savedPhotos || !savedPhotos.length || !savedPhotos[0].id) {
-    throw new Error("VK не сохранил фотографию");
-  }
-
-  return savedPhotos[0];
 }
+
 async function startApp() {
   try {
     status.textContent = "Подключаемся к ВКонтакте...";
