@@ -111,10 +111,17 @@ async function startApp() {
     if (!window.vkBridge) {
       throw new Error("VK Bridge не загрузился");
     }
+await vkBridge.send("VKWebAppInit");
 
-    await vkBridge.send("VKWebAppInit");
+// Запрашиваем разрешение на работу с фотографиями
+const auth = await vkBridge.send("VKWebAppGetAuthToken", {
+  app_id: 54940030,
+  scope: "photos"
+});
 
-    const user = await vkBridge.send("VKWebAppGetUserInfo");
+console.log("Разрешения VK:", auth.scope);
+
+const user = await vkBridge.send("VKWebAppGetUserInfo");
 
     if (!user || !user.id) {
       throw new Error("ВКонтакте не передал ID пользователя");
