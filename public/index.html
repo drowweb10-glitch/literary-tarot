@@ -104,39 +104,27 @@ async function apiRequest(path, body) {
 
   return data;
 }
+
 async function vkApi(method, params = {}) {
   if (!vkAccessToken) {
     throw new Error("Нет разрешения VK на работу с фотографиями");
   }
 
-  const query = new URLSearchParams({
-    ...params,
-    access_token: vkAccessToken,
-    v: "5.199"
+  const data = await vkBridge.send("VKWebAppCallAPIMethod", {
+    method,
+    params: {
+      ...params,
+      access_token: vkAccessToken,
+      v: "5.199"
+    }
   });
 
-  const response = await fetch(
-    "https://api.vk.com/method/" + method,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded"
-      },
-      body: query.toString()
-    }
-  );
-
-  const data = await response.json();
-
-  if (data.error) {
-    throw new Error(
-      "Ошибка VK API: " + data.error.error_msg
-    );
+  if (!data || !data.response) {
+    throw new Error("VK API не вернул ответ для метода " + method);
   }
 
   return data.response;
 }
-  
 
 async function uploadPhotoToVK(blob) {
   let step = "Получение адреса загрузки VK";
